@@ -2,14 +2,14 @@
 import {
   siTypescript, siPython, siNextdotjs, siTailwindcss, siReact,
   siRust, siTauri, siPostgresql, siSwift, siShadcnui, siFfmpeg,
-  siGithub, siX, type SimpleIcon,
+  siGithub, siX, siMysql, siMariadb, type SimpleIcon,
 } from 'simple-icons';
 interface Props { name: string; size?: number; colored?: boolean; }
 const { name, size = 24, colored = false } = Astro.props;
 const icons: Record<string, SimpleIcon> = {
   TypeScript: siTypescript, Python: siPython, 'Next.js': siNextdotjs,
   'Tailwind CSS': siTailwindcss, React: siReact, Rust: siRust,
-  'Tauri 2': siTauri, PostgreSQL: siPostgresql, Swift: siSwift,
+  'Tauri 2': siTauri, PostgreSQL: siPostgresql, MySQL: siMysql, MariaDB: siMariadb, Swift: siSwift,
   SwiftUI: siSwift, 'shadcn/ui': siShadcnui, 'FFmpeg.wasm': siFfmpeg,
   GitHub: siGithub, X: siX,
 };
