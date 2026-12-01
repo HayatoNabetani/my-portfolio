@@ -1,0 +1,207 @@
+---
+import type { GymSummary } from '../data/gym-log';
+import { countFormat, formatVisitTime, visibleStoreLimit } from './gym-log-format';
+
+interface Props {
+  summary: GymSummary;
+}
+
+const { summary } = Astro.props;
+const { latestVisitAt } = summary;
+const maxVisits = summary.stores[0]?.visits || 1;
+const firstStores = summary.stores.slice(0, visibleStoreLimit);
+const remainingStores = summary.stores.slice(visibleStoreLimit);
+---
+
+<section id="gym-log" class="gym-log" aria-labelledby="gym-log-title">
+  <div>
+    <h3 id="gym-log-title">chocoZAPログ</h3>
+    <p class="gym-empty" data-gym-empty hidden={summary.totalVisits > 0}>chocoZAPの来店記録はまだありません。</p>
+    <div class="gym-overview" data-gym-overview hidden={summary.totalVisits === 0}>
+      <p class="gym-total">
+        <span class="gym-label">累計</span>
+        <span class="gym-number"><span data-gym-total>{countFormat.format(summary.totalVisits)}</span><span class="gym-unit">回</span></span>
+      </p>
+      <p class="gym-latest">
+        <span class="gym-label">最終来店</span>
+        <span>
+          <time data-gym-latest-visit datetime={latestVisitAt ?? undefined} hidden={!latestVisitAt}>{latestVisitAt && formatVisitTime(latestVisitAt)}</time>
+          <span data-gym-unknown-visit hidden={!!latestVisitAt}>不明</span>
+        </span>
+      </p>
+    </div>
+    <p class="gym-weight">
+      <span class="gym-label">体重の変化</span>
+      <span>83 kg → 60 kg</span>
+    </p>
+    <p class="gym-status" data-gym-status role="status">保存済みの集計を表示しています。</p>
+  </div>
+
+  {(() => {
+    const renderStore = (store?: GymSummary['stores'][number]) => (
+      <li class:list={{ 'most-visited': store?.visits === maxVisits }}>
+        <span class="store-name">{store?.name}</span>
+        <span class="store-count">{store && `${countFormat.format(store.visits)}回`}</span>
+        <span class="store-bar" aria-hidden="true"><span style={store && { width: `${store.visits / maxVisits * 100}%` }}></span></span>
+      </li>
+    );
+
+    return (
+      <div class="gym-stores" data-gym-stores hidden={!summary.stores.length}>
+        <h4>店舗別の来店回数</h4>
+        <ul class="store-list" data-gym-first-stores role="list">{firstStores.map(renderStore)}</ul>
+        <details data-gym-other-stores hidden={!remainingStores.length}>
+          <summary>残り{countFormat.format(remainingStores.length)}店舗</summary>
+          <ul class="store-list" data-gym-remaining-stores role="list">{remainingStores.map(renderStore)}</ul>
+        </details>
+        <template data-gym-store-template>{renderStore()}</template>
+      </div>
+    );
+  })()}
+</section>
+
+<script>
+  import type { GymSummary } from '../data/gym-log';
+  import { countFormat, formatVisitTime, visibleStoreLimit } from './gym-log-format';
+
+  function getPart<T extends HTMLElement = HTMLElement>(root: ParentNode, selector: string): T {
+    const part = root.querySelector<T>(selector);
+    if (!part) throw new Error('chocoZAPログの表示要素が見つかりません。');
+    return part;
+  }
+
+  function isGymSummary(value: unknown): value is GymSummary {
+    if (!value || typeof value !== 'object') return false;
+    const { totalVisits, latestVisitAt, stores } = value as Partial<GymSummary>;
+    return typeof totalVisits === 'number' && Number.isSafeInteger(totalVisits) && totalVisits >= 0
+      && (latestVisitAt === null || (typeof latestVisitAt === 'string' && Number.isFinite(Date.parse(latestVisitAt))))
+      && Array.isArray(stores) && stores.every(store => typeof store?.name === 'string'
+        && Number.isSafeInteger(store.visits) && store.visits > 0);
+  }
+
+  function showSummary(root: HTMLElement, summary: GymSummary) {
+    const { latestVisitAt } = summary;
+    const latestVisit = getPart<HTMLTimeElement>(root, '[data-gym-latest-visit]');
+    latestVisit.textContent = latestVisitAt ? formatVisitTime(latestVisitAt) : '';
+    if (latestVisitAt) latestVisit.dateTime = latestVisitAt;
+    else latestVisit.removeAttribute('datetime');
+    latestVisit.hidden = !latestVisitAt;
+    getPart(root, '[data-gym-unknown-visit]').hidden = !!latestVisitAt;
+    getPart(root, '[data-gym-total]').textContent = countFormat.format(summary.totalVisits);
+    getPart(root, '[data-gym-empty]').hidden = summary.totalVisits > 0;
+    getPart(root, '[data-gym-overview]').hidden = summary.totalVisits === 0;
+
+    const template = getPart<HTMLTemplateElement>(root, '[data-gym-store-template]');
+    const maxVisits = summary.stores[0]?.visits || 1;
+    const storeRows = summary.stores.map(({ name, visits }) => {
+      const row = getPart(template.content, 'li').cloneNode(true) as HTMLLIElement;
+      row.classList.toggle('most-visited', visits === maxVisits);
+      getPart(row, '.store-name').textContent = name;
+      getPart(row, '.store-count').textContent = `${countFormat.format(visits)}回`;
+      getPart(row, '.store-bar > span').style.width = `${visits / maxVisits * 100}%`;
+      return row;
+    });
+
+    const remaining = storeRows.slice(visibleStoreLimit);
+    const disclosure = getPart<HTMLDetailsElement>(root, '[data-gym-other-stores]');
+    getPart(root, '[data-gym-first-stores]').replaceChildren(...storeRows.slice(0, visibleStoreLimit));
+    getPart(disclosure, 'summary').textContent = `残り${countFormat.format(remaining.length)}店舗`;
+    getPart(disclosure, '[data-gym-remaining-stores]').replaceChildren(...remaining);
+    disclosure.hidden = remaining.length === 0;
+    getPart(root, '[data-gym-stores]').hidden = storeRows.length === 0;
+  }
+
+  async function refreshGymLog(root: HTMLElement) {
+    const status = getPart(root, '[data-gym-status]');
+    status.textContent = '最新の集計を読み込み中…';
+
+    try {
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const response = await fetch(`${base}/api/gym-log.json`, { signal: AbortSignal.timeout(12_000) });
+      if (!response.ok) throw new Error(`chocoZAPログ API HTTP ${response.status}`);
+
+      const result: unknown = await response.json();
+      if (!isGymSummary(result)) throw new Error('chocoZAPログ API の集計形式が不正です。');
+
+      showSummary(root, result);
+      status.textContent = '';
+    } catch {
+      status.textContent = '最新の集計を取得できませんでした。保存済みの集計を表示しています。';
+    }
+  }
+
+  const gymLog = document.getElementById('gym-log');
+  if (gymLog) void refreshGymLog(gymLog);
+</script>
+
+<style>
+  .gym-log {
+    display: grid;
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+    gap: 24px 36px;
+    margin-top: 20px;
+    padding: 24px 28px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+  }
+
+  h3, h4, p { margin: 0; }
+  h3 { font-size: 20px; font-weight: 600; line-height: 1.5; }
+  h4 { margin: 3px 0 14px; font-size: 15px; font-weight: 600; line-height: 1.6; }
+
+  .gym-overview { display: grid; gap: 14px; margin-top: 18px; }
+  .gym-total, .gym-latest, .gym-weight { display: grid; gap: 4px; }
+  .gym-label { color: var(--muted); font-size: 13px; }
+  .gym-number {
+    font-size: 44px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.045em;
+    line-height: 1.1;
+  }
+
+  .gym-unit { margin-inline-start: .38em; font-size: 16px; font-weight: 550; letter-spacing: normal; }
+  .gym-latest, .gym-weight { font-size: 14px; line-height: 1.6; }
+  .gym-weight { margin-top: 14px; }
+  time { display: inline-block; }
+  .gym-empty { margin-top: 12px; color: var(--muted); font-size: 15px; }
+  .gym-status { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .gym-status:empty, [hidden] { display: none; }
+  .gym-log:has(.gym-stores[hidden]) { grid-template-columns: 1fr; }
+
+  .store-list { display: grid; gap: 11px; padding: 0; margin: 0; list-style: none; }
+  .store-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+    align-items: baseline;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .store-name { min-width: 0; overflow-wrap: anywhere; }
+  .store-count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .store-bar {
+    grid-column: 1 / -1;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--soft);
+  }
+
+  .store-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--muted); }
+  .most-visited .store-name, .most-visited .store-count { color: var(--ink); font-weight: 600; }
+  .most-visited .store-bar > span { background: var(--ink); }
+
+  details { margin-top: 10px; }
+  summary { width: fit-content; min-height: 36px; padding-block: 5px; cursor: pointer; font-size: 14px; }
+  summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+  details .store-list { margin-top: 7px; }
+
+  @media (max-width: 600px) {
+    .gym-log { grid-template-columns: 1fr; padding: 20px; }
+    .gym-stores { padding-top: 18px; border-top: 1px solid var(--line); }
+    .gym-number { font-size: 40px; }
+  }
+</style>

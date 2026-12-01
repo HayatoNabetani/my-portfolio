@@ -1,7 +1,10 @@
 ---
+import GymLog from '../components/GymLog.astro';
+import gymSummary from '../data/gym-log.snapshot.json';
 import { profile } from '../data/profile';
 import TechLogo from '../components/TechLogo.astro';
 import '../styles/global.css';
+
 const projects = [
   { name: 'nhc-tools', type: 'Web tools', description: '時間変換・JSON整形・配列生成など、日々の業務を楽にするWebツール集。', stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'FFmpeg.wasm'], image: '/nhc-tools.jpg', imageWidth: 1280, imageHeight: 1134, href: 'https://nhc-tools.vercel.app/', github: 'https://github.com/HayatoNabetani/nhc-tools', linkLabel: 'サイトを見る', kind: 'web' },
   { name: 'My Postico', type: 'macOS app', description: 'PostgreSQL・MySQL・MariaDBに対応。フィルタービルダーやSSHトンネル接続を備えた、macOS向けDBクライアント。', stack: ['TypeScript', 'React', 'Tauri 2', 'Rust', 'PostgreSQL', 'MySQL', 'MariaDB'], image: '/my-postico-icon.png', imageWidth: 512, imageHeight: 512, href: 'https://github.com/HayatoNabetani/my-postico', github: '', linkLabel: 'GitHubを見る', kind: 'icon' },
@@ -56,9 +59,10 @@ const projects = [
         <dl class="about-list">
           <div class="about-entry"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-5 2 2-16" /></svg><span>興味</span></dt><dd>Webフロントエンド・バックエンド<br />自動化 / UI/UXデザイン</dd></div>
           <div class="about-entry"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></svg><span>スキル</span></dt><dd class="about-skills">{profile.skills.map(skill => <span><TechLogo name={skill} size={15} />{skill}</span>)}</dd></div>
-          <div class="about-entry"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm12 0h2a3 3 0 0 1 0 6h-2M3 22h15M7 2v2m5-2v2" /></svg><span>好き</span></dt><dd class="about-favorites"><span>コーヒー</span><span>ゲーム</span><span>麻雀</span><span>犬</span></dd></div>
+          <div class="about-entry"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm12 0h2a3 3 0 0 1 0 6h-2M3 22h15M7 2v2m5-2v2" /></svg><span>好き</span></dt><dd class="about-favorites"><span>コーヒー</span><span>ゲーム</span><span>麻雀</span><span>犬</span><span><a class="gym-link" href="#gym-log">chocoZAP</a></span></dd></div>
           <div class="about-entry"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 10 3 3-3 3m7 0h3" /></svg><span>好きなAI</span></dt><dd>Codex</dd></div>
         </dl>
+        <GymLog summary={gymSummary} />
       </section>
 
       <section id="experience" class="section" aria-labelledby="experience-title">
@@ -99,3 +103,13 @@ const projects = [
     </script>
   </body>
 </html>
+
+<style>
+  .gym-link {
+    text-decoration: underline;
+    text-decoration-color: var(--muted);
+    text-underline-offset: .21em;
+  }
+
+  .gym-link:hover { text-decoration-color: currentColor; }
+</style>

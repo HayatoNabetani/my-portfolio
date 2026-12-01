@@ -1,6 +1,6 @@
 # Hayato Nabetani — Portfolio
 
-Astro 7 + TypeScript の静的ポートフォリオです。中央のプロフィール、淡い背景、控えめなカードと下部ナビゲーションを使ったシンプルな構成にしています。
+Astro 7 + TypeScript のポートフォリオです。中央のプロフィール、淡い背景、控えめなカードと下部ナビゲーションを使ったシンプルな構成にしています。
 
 ## 開発
 
@@ -13,7 +13,7 @@ npm run check
 npm run build
 ```
 
-`dist/` が静的サイトの出力です。`npm run preview` で本番ビルドを確認できます。
+`npm run dev` でページとchocoZAPログ API の両方を確認できます。`npm run build` は、Vercel 向けの静的ページとサーバー関数を `.vercel/output/` に出力します。
 
 ホームへの書き込みが制限される環境では `ASTRO_TELEMETRY_DISABLED=1 npm run dev` のように実行してください。
 
@@ -40,7 +40,7 @@ My Duet Displayは公開GitHubリポジトリを確認できなかったため�
 
 ## 公開
 
-`npm run build` の出力を静的ホスティングへ配置できます。公開ドメインが決まったら `astro.config.mjs` の `site`、canonical、OGP画像、サイトマップを設定してください。Vercel本番URL: https://my-portfolio-tau-nine-72.vercel.app/ 。GitHubのmainブランチとVercelを接続しています。`vercel.json`でAstro・ビルドコマンド・出力ディレクトリを指定しています。
+GitHub の main ブランチを Vercel に接続し、Astro の Vercel アダプターでサイトと API をデプロイします。本番は [ポートフォリオ](https://my-portfolio-tau-nine-72.vercel.app/) です。公開ドメインが決まったら `astro.config.mjs` の `site`、canonical、OGP画像、サイトマップを設定してください。
 
 ## アイコン
 
@@ -51,3 +51,16 @@ My Duet Displayは公開GitHubリポジトリを確認できなかったため�
 個人開発は常時表示し、PCでは画像左・説明右のコンパクトな縦並び、スマートフォンでは画像上・説明下になります。Tech Stackのロゴは横に自動で流れ、ホバー中も流れ続けます。動きを減らす設定では自動スクロールを止め、手動の横スクロールに変わります。About Meはアイコン付きの項目名と本文の強弱をつけています。
 
 Experienceは元の経歴情報を保ち、期間・会社名・役割の強弱とSVGアイコンで読みやすく整理しています。
+
+## chocoZAPログ
+
+ポートフォリオの About Me に累計、最終来店日時（日本時間）、店舗別の来店回数を表示します。Google スプレッドシートの「来店記録」タブにある `id`、`entry_at`、`stay_minutes`、`shop_name` を使用し、同じ `id` は1回として集計します。滞在時間が5分以下の記録は集計から外し、空欄の記録は来店として数えます。最終来店は集計対象のうち最新の入館日時です。
+
+ページを開くと `/api/gym-log.json` を呼び、サーバーが Google Sheets API で集計します。Vercel は取得に成功した集計を60秒間キャッシュします。シートの更新はキャッシュ期限後のアクセスで反映されます。
+
+Google Sheets API を有効にして、元のシートを専用サービスアカウントに「閲覧者」として共有します。次の環境変数をローカルの `.env.local` または Vercel の実行環境に設定します。
+
+- `GYM_SHEETS_SPREADSHEET_ID` にはスプレッドシート URL の `/d/` と `/edit` の間にある ID を設定します。
+- `GYM_SHEETS_SERVICE_ACCOUNT_JSON` にはサービスアカウントの鍵 JSON の内容を設定します。
+
+API が集計を取得できない場合は、`src/data/gym-log.snapshot.json` に保存した2026年12月1日取得時点の集計を表示します。ブラウザに送るchocoZAPログは、回数、店舗名、最終来店日時です。
