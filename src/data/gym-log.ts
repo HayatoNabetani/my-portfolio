@@ -2,6 +2,7 @@ import { sign } from 'node:crypto';
 
 export type GymSummary = {
   totalVisits: number;
+  firstVisitAt: string | null;
   latestVisitAt: string | null;
   stores: { name: string; visits: number }[];
 };
@@ -33,12 +34,14 @@ export function summarizeGymRows([header = [], ...rows]: unknown[][]): GymSummar
 
   const storeCounts = new Map<string, number>();
   let totalVisits = 0;
+  let firstEntry = Infinity;
   let latestEntry = -Infinity;
   for (const { entry, store, isShortVisit } of uniqueVisits.values()) {
     if (isShortVisit) continue;
 
     storeCounts.set(store, (storeCounts.get(store) ?? 0) + 1);
     totalVisits += 1;
+    firstEntry = Math.min(firstEntry, entry);
     latestEntry = Math.max(latestEntry, entry);
   }
 
@@ -47,6 +50,7 @@ export function summarizeGymRows([header = [], ...rows]: unknown[][]): GymSummar
 
   return {
     totalVisits,
+    firstVisitAt: totalVisits ? new Date(firstEntry).toISOString() : null,
     latestVisitAt: totalVisits ? new Date(latestEntry).toISOString() : null,
     stores,
   };

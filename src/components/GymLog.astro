@@ -7,7 +7,10 @@ interface Props {
 }
 
 const { summary } = Astro.props;
-const { latestVisitAt } = summary;
+const visitDates = [
+  { label: '初回来店', field: 'firstVisitAt' },
+  { label: '最終来店', field: 'latestVisitAt' },
+] as const;
 const maxVisits = summary.stores[0]?.visits || 1;
 const firstStores = summary.stores.slice(0, visibleStoreLimit);
 const remainingStores = summary.stores.slice(visibleStoreLimit);
@@ -22,13 +25,18 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
         <span class="gym-label">累計</span>
         <span class="gym-number"><span data-gym-total>{countFormat.format(summary.totalVisits)}</span><span class="gym-unit">回</span></span>
       </p>
-      <p class="gym-latest">
-        <span class="gym-label">最終来店</span>
-        <span>
-          <time data-gym-latest-visit datetime={latestVisitAt ?? undefined} hidden={!latestVisitAt}>{latestVisitAt && formatVisitTime(latestVisitAt)}</time>
-          <span data-gym-unknown-visit hidden={!!latestVisitAt}>不明</span>
-        </span>
-      </p>
+      {visitDates.map(({ label, field }) => {
+        const visitAt = summary[field];
+        return (
+          <p class="gym-visit-date" data-gym-visit-date={field}>
+            <span class="gym-label">{label}</span>
+            <span>
+              <time datetime={visitAt ?? undefined} hidden={!visitAt}>{visitAt && formatVisitTime(visitAt)}</time>
+              <span data-gym-unknown-visit hidden={!!visitAt}>不明</span>
+            </span>
+          </p>
+        );
+      })}
     </div>
     <p class="gym-weight">
       <span class="gym-label">体重の変化</span>
@@ -70,23 +78,32 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
     return part;
   }
 
+  function isVisitTime(value: unknown): boolean {
+    return value === null || (typeof value === 'string' && Number.isFinite(Date.parse(value)));
+  }
+
   function isGymSummary(value: unknown): value is GymSummary {
     if (!value || typeof value !== 'object') return false;
-    const { totalVisits, latestVisitAt, stores } = value as Partial<GymSummary>;
+    const { totalVisits, firstVisitAt, latestVisitAt, stores } = value as Partial<GymSummary>;
     return typeof totalVisits === 'number' && Number.isSafeInteger(totalVisits) && totalVisits >= 0
-      && (latestVisitAt === null || (typeof latestVisitAt === 'string' && Number.isFinite(Date.parse(latestVisitAt))))
+      && isVisitTime(firstVisitAt) && isVisitTime(latestVisitAt)
       && Array.isArray(stores) && stores.every(store => typeof store?.name === 'string'
         && Number.isSafeInteger(store.visits) && store.visits > 0);
   }
 
+  function showVisitDate(root: HTMLElement, field: 'firstVisitAt' | 'latestVisitAt', visitAt: string | null) {
+    const group = getPart(root, `[data-gym-visit-date="${field}"]`);
+    const time = getPart<HTMLTimeElement>(group, 'time');
+    time.textContent = visitAt ? formatVisitTime(visitAt) : '';
+    if (visitAt) time.dateTime = visitAt;
+    else time.removeAttribute('datetime');
+    time.hidden = !visitAt;
+    getPart(group, '[data-gym-unknown-visit]').hidden = !!visitAt;
+  }
+
   function showSummary(root: HTMLElement, summary: GymSummary) {
-    const { latestVisitAt } = summary;
-    const latestVisit = getPart<HTMLTimeElement>(root, '[data-gym-latest-visit]');
-    latestVisit.textContent = latestVisitAt ? formatVisitTime(latestVisitAt) : '';
-    if (latestVisitAt) latestVisit.dateTime = latestVisitAt;
-    else latestVisit.removeAttribute('datetime');
-    latestVisit.hidden = !latestVisitAt;
-    getPart(root, '[data-gym-unknown-visit]').hidden = !!latestVisitAt;
+    showVisitDate(root, 'firstVisitAt', summary.firstVisitAt);
+    showVisitDate(root, 'latestVisitAt', summary.latestVisitAt);
     getPart(root, '[data-gym-total]').textContent = countFormat.format(summary.totalVisits);
     getPart(root, '[data-gym-empty]').hidden = summary.totalVisits > 0;
     getPart(root, '[data-gym-overview]').hidden = summary.totalVisits === 0;
@@ -151,7 +168,7 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
   h4 { margin: 3px 0 14px; font-size: 15px; font-weight: 600; line-height: 1.6; }
 
   .gym-overview { display: grid; gap: 14px; margin-top: 18px; }
-  .gym-total, .gym-latest, .gym-weight { display: grid; gap: 4px; }
+  .gym-total, .gym-visit-date, .gym-weight { display: grid; gap: 4px; }
   .gym-label { color: var(--muted); font-size: 13px; }
   .gym-number {
     font-size: 44px;
@@ -162,7 +179,7 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
   }
 
   .gym-unit { margin-inline-start: .38em; font-size: 16px; font-weight: 550; letter-spacing: normal; }
-  .gym-latest, .gym-weight { font-size: 14px; line-height: 1.6; }
+  .gym-visit-date, .gym-weight { font-size: 14px; line-height: 1.6; }
   .gym-weight { margin-top: 14px; }
   time { display: inline-block; }
   .gym-empty { margin-top: 12px; color: var(--muted); font-size: 15px; }
