@@ -37,7 +37,7 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; }
 ::selection { background: #d9e3f2; color: #222; }
 .container { width: min(960px, calc(100% - 80px)); margin-inline: auto; }
-.intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 112px 0 136px; }
+.intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: clamp(48px, 9vh, 112px) 0 136px; }
 .avatar { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; box-shadow: 0 3px 12px #0000000a; margin-bottom: 30px; }
 h1 { font-size: 44px; letter-spacing: -1.8px; line-height: 1.35; margin: 0 0 22px; font-weight: 650; }
 .name-coffee { font-size: 32px; margin-left: 12px; vertical-align: 3px; }
@@ -107,7 +107,7 @@ footer a:hover { color: var(--ink); }
 
 @media (max-width: 760px) {
   .container { width: calc(100% - 48px); max-width: 540px; }
-  .intro { padding: 76px 0 104px; }
+  .intro { padding: clamp(44px, 10vh, 76px) 0 104px; }
   .avatar { width: 104px; height: 104px; margin-bottom: 28px; }
   h1 { font-size: clamp(25px, 7.4vw, 36px); letter-spacing: -1px; margin-bottom: 20px; }
   .name-coffee { font-size: 25px; margin-left: 8px; }

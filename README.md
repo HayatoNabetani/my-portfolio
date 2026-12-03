@@ -64,3 +64,11 @@ Google Sheets API を有効にして、元のシートを専用サービスア�
 - `GYM_SHEETS_SERVICE_ACCOUNT_JSON` にはサービスアカウントの鍵 JSON の内容を設定します。
 
 API が集計を取得できない場合は、`src/data/gym-log.snapshot.json` に保存した2026年12月1日取得時点の集計を表示します。ブラウザに送るchocoZAPログは、回数、店舗名、初回と最終の来店日時です。
+
+## RingConnの心拍スナップショット
+
+iPhoneは専用の受信APIに実測BPM、テンポ、計測時刻を送ります。ポートフォリオは同じRedisから過去3時間の記録を公開し、実測BPMを計測時刻に合わせて表示します。テンポだけで保存された以前の記録は内訳で心拍数の範囲を表示します。画面上の時刻は日本時間で、当日の推定起床時刻がある場合はアイコンのバッジを緑色にします。
+
+Vercel の Production と Preview 環境に `UPSTASH_REDIS_REST_URL` と `UPSTASH_REDIS_REST_READ_ONLY_TOKEN` を設定します。ローカルでは `.env.local` で設定できます。
+
+`GET /api/pulse` の `history` には過去3時間の計測記録が古い順に入ります。各記録は `tempo` と `measuredAt`、実測値がある場合は `bpm` を含みます。`wakeAt` は完了した睡眠区間から推定した起床時刻で、睡眠記録から分単位の時刻だけを公開します。対応する記録がない場合、`history` は空配列、`wakeAt` は `null` です。

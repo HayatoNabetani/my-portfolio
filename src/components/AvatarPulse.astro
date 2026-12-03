@@ -1,0 +1,423 @@
+<div class="portrait" data-avatar-pulse>
+  <div class="portrait-icon">
+    <img class="avatar" src="/avatar.png" alt="Hayato Nabetaniのアバター" width="112" height="112" fetchpriority="high" />
+    <span class="presence-mark" aria-hidden="true"></span>
+  </div>
+  <p class="presence-label" aria-live="polite" aria-atomic="true">
+    <span data-pulse-status>起床時刻は未取得</span>
+    <time class="presence-time" hidden></time>
+  </p>
+  <figure class="pulse-history">
+    <figcaption class="pulse-caption">
+      <span>心拍数 <strong class="pulse-latest" hidden></strong></span>
+      <span>直近3時間</span>
+    </figcaption>
+    <div class="pulse-chart" aria-hidden="true" hidden>
+      <div class="pulse-levels">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="pulse-plot">
+        <svg class="pulse-trace" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path fill="none" vector-effect="non-scaling-stroke"></path>
+        </svg>
+        <ol class="pulse-points"></ol>
+      </div>
+      <div class="pulse-axis">
+        <time></time><time></time><time></time><span>現在</span>
+      </div>
+    </div>
+    <p class="pulse-message" data-pulse-message>計測記録を読み込み中</p>
+    <details class="pulse-details" hidden>
+      <summary>計測の内訳</summary>
+      <ol class="pulse-log" role="list" aria-label="直近3時間の心拍の記録、新しい順"></ol>
+    </details>
+  </figure>
+</div>
+
+<style>
+  .portrait {
+    --pulse-accent: #2f6d56;
+    --presence-active: #2d7b4d;
+    width: min(308px, 100%);
+    margin-bottom: 20px;
+  }
+
+  :global(html[data-theme='dark']) .portrait {
+    --pulse-accent: #a4c8b4;
+    --presence-active: #73d099;
+  }
+
+  .portrait-icon {
+    display: inline-block;
+    position: relative;
+    border-radius: 50%;
+    vertical-align: top;
+  }
+
+  .portrait-icon .avatar {
+    display: block;
+    margin: 0;
+  }
+
+  .presence-mark {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    border: 3px solid var(--bg);
+    background: var(--muted);
+  }
+
+  .portrait[data-awake-today] .presence-mark {
+    background: var(--presence-active);
+  }
+
+  .portrait[data-awake-today] [data-pulse-status] {
+    color: var(--presence-active);
+    font-weight: 600;
+  }
+
+  .presence-label {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 7px;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .presence-time {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pulse-history { margin: 12px 0 0; }
+
+  .pulse-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .pulse-caption span:first-child { font-weight: 600; }
+  .pulse-caption span:last-child { color: var(--muted); }
+
+  .pulse-latest {
+    margin-inline-start: 4px;
+    color: var(--pulse-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pulse-chart {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 64px auto;
+    gap: 2px 8px;
+    margin-top: 5px;
+  }
+
+  .pulse-levels {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    justify-items: end;
+    align-items: center;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .pulse-plot {
+    position: relative;
+    min-width: 0;
+    border-bottom: 1px solid var(--muted);
+    background:
+      linear-gradient(var(--line), var(--line)) 0 16.67% / 100% 1px no-repeat,
+      linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat,
+      linear-gradient(var(--line), var(--line)) 0 83.33% / 100% 1px no-repeat;
+  }
+
+  .pulse-trace,
+  .pulse-points {
+    position: absolute;
+    inset: 0 4px;
+  }
+
+  .pulse-trace {
+    width: calc(100% - 8px);
+    height: 100%;
+    overflow: visible;
+    stroke: var(--pulse-accent);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .pulse-points {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pulse-points :global(li) {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pulse-accent);
+    transform: translate(-50%, -50%);
+  }
+
+  .pulse-points :global(li:last-child) {
+    width: 8px;
+    height: 8px;
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+
+  .pulse-axis {
+    position: relative;
+    display: flex;
+    grid-column: 2;
+    justify-content: space-between;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .pulse-axis time:nth-child(n + 2) {
+    position: absolute;
+    left: 33.333%;
+    transform: translateX(-50%);
+  }
+
+  .pulse-axis time:nth-child(3) { left: 66.667%; }
+
+  .pulse-message,
+  .pulse-details summary {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .pulse-details summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-block-size: 24px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .pulse-details summary:hover { color: var(--ink); }
+  .pulse-details summary::-webkit-details-marker { display: none; }
+  .pulse-details summary::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    margin-top: -2px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+  }
+
+  .pulse-details[open] summary::after {
+    margin-top: 2px;
+    transform: rotate(225deg);
+  }
+
+  .pulse-log {
+    display: grid;
+    gap: 6px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .pulse-log :global(li) {
+    display: flex;
+    justify-content: space-between;
+    gap: 7px 12px;
+  }
+
+  .pulse-log :global(time) { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none; }
+</style>
+
+<script>
+  import { PULSE_WINDOW_MS, parsePulseHistory, parseTimestamp, type PulseSnapshot } from '../data/pulse';
+
+  const portrait = document.querySelector<HTMLElement>('[data-avatar-pulse]')!;
+  const status = portrait.querySelector<HTMLElement>('[data-pulse-status]')!;
+  const presenceTime = portrait.querySelector<HTMLTimeElement>('.presence-time')!;
+  const chart = portrait.querySelector<HTMLElement>('.pulse-chart')!;
+  const latest = portrait.querySelector<HTMLElement>('.pulse-latest')!;
+  const trace = portrait.querySelector<SVGPathElement>('.pulse-trace path')!;
+  const points = portrait.querySelector<HTMLOListElement>('.pulse-points')!;
+  const levels = portrait.querySelectorAll<HTMLElement>('.pulse-levels span');
+  const ticks = portrait.querySelectorAll<HTMLTimeElement>('.pulse-axis time');
+  const details = portrait.querySelector<HTMLDetailsElement>('.pulse-details')!;
+  const detailLabel = details.querySelector('summary')!;
+  const log = details.querySelector<HTMLOListElement>('.pulse-log')!;
+  const message = portrait.querySelector<HTMLElement>('[data-pulse-message]')!;
+  const historicalRanges = { slow: '64以下 bpm', steady: '65–89 bpm', fast: '90以上 bpm' };
+  type MeasuredPulse = PulseSnapshot & { bpm: number };
+  const hour = 60 * 60_000;
+  const date = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' });
+  const timeOfDay = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+
+  let history: PulseSnapshot[] | undefined;
+  let wakeAt: string | undefined;
+  let visibleSamples = '';
+  let polling: number | undefined;
+  let request: AbortController | undefined;
+
+  function setTime(element: HTMLTimeElement, measuredAt: string, label: string) {
+    if (element.dateTime !== measuredAt) element.dateTime = measuredAt;
+    if (element.textContent !== label) element.textContent = label;
+  }
+
+  function refreshPresence(now: Date) {
+    const wakeDate = wakeAt ? new Date(wakeAt) : undefined;
+    const age = wakeDate ? now.getTime() - wakeDate.getTime() : -1;
+    const hasWakeTime = age >= 0;
+    const awakeToday = wakeDate !== undefined && hasWakeTime && age < 24 * hour && date.format(wakeDate) === date.format(now);
+    const label = awakeToday ? '起床済み' : hasWakeTime ? '前回の起床' : '起床時刻は未取得';
+
+    portrait.toggleAttribute('data-awake-today', awakeToday);
+    if (status.textContent !== label) status.textContent = label;
+    presenceTime.hidden = !hasWakeTime;
+    if (wakeAt && wakeDate && hasWakeTime) {
+      const localTime = timeOfDay.format(wakeDate);
+      const display = awakeToday ? localTime : `${date.format(wakeDate)} ${localTime}`;
+      setTime(presenceTime, wakeAt, `${display}（推定）`);
+    }
+  }
+
+  function updateSamples(recent: PulseSnapshot[], measured: MeasuredPulse[]) {
+    const signature = recent.map(({ tempo, bpm, measuredAt }) => `${measuredAt}/${bpm ?? tempo}`).join('|');
+    if (visibleSamples === signature) return;
+
+    points.replaceChildren(...measured.map(({ bpm, measuredAt }) => {
+      const item = document.createElement('li');
+      item.title = `${timeOfDay.format(new Date(measuredAt))} ${bpm} bpm`;
+      return item;
+    }));
+    log.replaceChildren(...[...recent].reverse().map(({ tempo, bpm, measuredAt }) => {
+      const item = document.createElement('li');
+      const time = document.createElement('time');
+      const label = document.createElement('span');
+      const moment = new Date(measuredAt);
+      setTime(time, measuredAt, `${date.format(moment)} ${timeOfDay.format(moment)}`);
+      label.textContent = bpm === undefined ? historicalRanges[tempo] : `${bpm} bpm`;
+      item.append(time, label);
+      return item;
+    }));
+    detailLabel.textContent = `計測の内訳（${recent.length}件）`;
+    visibleSamples = signature;
+  }
+
+  function drawLine(measured: MeasuredPulse[], start: number) {
+    const values = measured.map(({ bpm }) => bpm);
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const center = Math.round((low + high) / 20) * 10;
+    const interval = Math.ceil((Math.max(center - low, high - center) + 5) / 10) * 10;
+    const marks = [center + interval, center, center - interval];
+    levels.forEach((level, index) => { level.textContent = String(marks[index]); });
+
+    const segments = measured.map(({ bpm, measuredAt }, index) => {
+      const item = points.children.item(index) as HTMLElement;
+      const x = (Date.parse(measuredAt) - start) / PULSE_WINDOW_MS * 100;
+      const y = 50 - (bpm - center) / interval * (100 / 3);
+      item.style.left = `${x}%`;
+      item.style.top = `${y}%`;
+      return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
+    });
+    trace.setAttribute('d', segments.join(' '));
+  }
+
+  function refreshView(now = new Date()) {
+    refreshPresence(now);
+    const end = now.getTime();
+    const start = end - PULSE_WINDOW_MS;
+    ticks.forEach((tick, index) => {
+      const moment = new Date(start + index * hour);
+      setTime(tick, moment.toISOString(), timeOfDay.format(moment));
+    });
+
+    if (!history) return;
+    const recent = history.filter(({ measuredAt }) => {
+      const time = Date.parse(measuredAt);
+      return time >= start && time <= end;
+    });
+    const measured = recent.filter((point): point is MeasuredPulse => point.bpm !== undefined);
+    updateSamples(recent, measured);
+    const lastReading = measured.at(-1);
+    if (lastReading) {
+      drawLine(measured, start);
+      latest.textContent = `${lastReading.bpm} bpm`;
+    } else {
+      trace.removeAttribute('d');
+      message.textContent = recent.length ? '実測BPMの記録を待っています' : '直近3時間の計測記録はありません';
+    }
+    chart.hidden = !lastReading;
+    latest.hidden = !lastReading;
+    message.hidden = Boolean(lastReading);
+    details.hidden = !recent.length;
+  }
+
+  async function refreshSnapshot() {
+    if (document.hidden || request) return;
+    refreshView();
+
+    const controller = new AbortController();
+    request = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 4_000);
+    try {
+      const response = await fetch('/api/pulse', { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw new Error('Pulse history unavailable');
+      const body: unknown = await response.json();
+      if (request !== controller) return;
+      const received = parsePulseHistory(body);
+      if (!received) throw new Error('Invalid pulse history');
+      history = received;
+      wakeAt = body && typeof body === 'object' && 'wakeAt' in body ? parseTimestamp(body.wakeAt) : undefined;
+      refreshView();
+    } catch {
+      if (request === controller && !history) message.textContent = '計測記録を取得できません';
+    } finally {
+      window.clearTimeout(timeout);
+      if (request === controller) request = undefined;
+    }
+  }
+
+  function syncPolling() {
+    window.clearInterval(polling);
+    if (document.hidden) {
+      request?.abort();
+      request = undefined;
+      return;
+    }
+
+    void refreshSnapshot();
+    polling = window.setInterval(refreshSnapshot, 10_000);
+  }
+
+  document.addEventListener('visibilitychange', syncPolling);
+  syncPolling();
+</script>
