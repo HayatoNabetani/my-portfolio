@@ -1,6 +1,6 @@
 ---
 import type { GymSummary } from '../data/gym-log';
-import { countFormat, formatVisitTime, visibleStoreLimit } from './gym-log-format';
+import { countFormat, formatStayMinutes, formatVisitRate, formatVisitRateBasis, formatVisitTime, visibleStoreLimit } from './gym-log-format';
 
 interface Props {
   summary: GymSummary;
@@ -25,6 +25,13 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
         <span class="gym-label">累計</span>
         <span class="gym-number"><span data-gym-total>{countFormat.format(summary.totalVisits)}</span><span class="gym-unit">回</span></span>
       </p>
+      <p class="gym-rate">
+        <span class="gym-label">来店率</span>
+        <span class="gym-rate-values">
+          <strong data-gym-rate>{formatVisitRate(summary.totalVisits, summary.periodDays)}</strong>
+          <span class="gym-rate-basis" data-gym-rate-basis>{formatVisitRateBasis(summary.totalVisits, summary.periodDays)}</span>
+        </span>
+      </p>
       {visitDates.map(({ label, field }) => {
         const visitAt = summary[field];
         return (
@@ -34,6 +41,9 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
               <time datetime={visitAt ?? undefined} hidden={!visitAt}>{visitAt && formatVisitTime(visitAt)}</time>
               <span data-gym-unknown-visit hidden={!!visitAt}>不明</span>
             </span>
+            {field === 'latestVisitAt' && (
+              <span class="gym-stay">滞在 <span data-gym-stay>{formatStayMinutes(summary.latestStayMinutes)}</span></span>
+            )}
           </p>
         );
       })}
@@ -70,7 +80,7 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
 
 <script>
   import type { GymSummary } from '../data/gym-log';
-  import { countFormat, formatVisitTime, visibleStoreLimit } from './gym-log-format';
+  import { countFormat, formatStayMinutes, formatVisitRate, formatVisitRateBasis, formatVisitTime, visibleStoreLimit } from './gym-log-format';
 
   function getPart<T extends HTMLElement = HTMLElement>(root: ParentNode, selector: string): T {
     const part = root.querySelector<T>(selector);
@@ -84,9 +94,11 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
 
   function isGymSummary(value: unknown): value is GymSummary {
     if (!value || typeof value !== 'object') return false;
-    const { totalVisits, firstVisitAt, latestVisitAt, stores } = value as Partial<GymSummary>;
+    const { totalVisits, periodDays, firstVisitAt, latestVisitAt, latestStayMinutes, stores } = value as Partial<GymSummary>;
     return typeof totalVisits === 'number' && Number.isSafeInteger(totalVisits) && totalVisits >= 0
+      && typeof periodDays === 'number' && Number.isSafeInteger(periodDays) && periodDays >= 0
       && isVisitTime(firstVisitAt) && isVisitTime(latestVisitAt)
+      && (latestStayMinutes === null || (typeof latestStayMinutes === 'number' && Number.isFinite(latestStayMinutes)))
       && Array.isArray(stores) && stores.every(store => typeof store?.name === 'string'
         && Number.isSafeInteger(store.visits) && store.visits > 0);
   }
@@ -105,6 +117,9 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
     showVisitDate(root, 'firstVisitAt', summary.firstVisitAt);
     showVisitDate(root, 'latestVisitAt', summary.latestVisitAt);
     getPart(root, '[data-gym-total]').textContent = countFormat.format(summary.totalVisits);
+    getPart(root, '[data-gym-rate]').textContent = formatVisitRate(summary.totalVisits, summary.periodDays);
+    getPart(root, '[data-gym-rate-basis]').textContent = formatVisitRateBasis(summary.totalVisits, summary.periodDays);
+    getPart(root, '[data-gym-stay]').textContent = formatStayMinutes(summary.latestStayMinutes);
     getPart(root, '[data-gym-empty]').hidden = summary.totalVisits > 0;
     getPart(root, '[data-gym-overview]').hidden = summary.totalVisits === 0;
 
@@ -168,7 +183,7 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
   h4 { margin: 3px 0 14px; font-size: 15px; font-weight: 600; line-height: 1.6; }
 
   .gym-overview { display: grid; gap: 14px; margin-top: 18px; }
-  .gym-total, .gym-visit-date, .gym-weight { display: grid; gap: 4px; }
+  .gym-total, .gym-rate, .gym-visit-date, .gym-weight { display: grid; gap: 4px; }
   .gym-label { color: var(--muted); font-size: 13px; }
   .gym-number {
     font-size: 44px;
@@ -179,6 +194,9 @@ const remainingStores = summary.stores.slice(visibleStoreLimit);
   }
 
   .gym-unit { margin-inline-start: .38em; font-size: 16px; font-weight: 550; letter-spacing: normal; }
+  .gym-rate-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .gym-rate-values strong { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .gym-rate-basis, .gym-stay { color: var(--muted); font-size: 13px; }
   .gym-visit-date, .gym-weight { font-size: 14px; line-height: 1.6; }
   .gym-weight { margin-top: 14px; }
   time { display: inline-block; }

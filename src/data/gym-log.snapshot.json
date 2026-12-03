@@ -1,15 +1,17 @@
 {
-  "totalVisits": 775,
+  "totalVisits": 777,
+  "periodDays": 1132,
   "firstVisitAt": "2023-10-28T08:37:46.000Z",
-  "latestVisitAt": "2026-11-30T16:40:32.000Z",
+  "latestVisitAt": "2026-12-02T14:09:57.000Z",
+  "latestStayMinutes": 57,
   "stores": [
     {
       "name": "chocoZAP 馬込山王",
-      "visits": 306
+      "visits": 307
     },
     {
       "name": "chocoZAP 荏原中延",
-      "visits": 275
+      "visits": 276
     },
     {
       "name": "chocoZAP 大井町",

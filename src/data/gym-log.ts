@@ -2,14 +2,29 @@ import { sign } from 'node:crypto';
 
 export type GymSummary = {
   totalVisits: number;
+  periodDays: number;
   firstVisitAt: string | null;
   latestVisitAt: string | null;
+  latestStayMinutes: number | null;
   stores: { name: string; visits: number }[];
 };
 
-const storeOrder = new Intl.Collator('ja');
+type GymVisit = { entry: number; store: string; stayMinutes: number | null };
 
-export function summarizeGymRows([header = [], ...rows]: unknown[][]): GymSummary {
+const storeOrder = new Intl.Collator('ja');
+const tokyoDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const millisecondsPerDay = 86_400_000;
+
+function getTokyoDay(timestamp: number) {
+  return Date.parse(tokyoDate.format(timestamp)) / millisecondsPerDay;
+}
+
+export function summarizeGymRows([header = [], ...rows]: unknown[][], now = Date.now()): GymSummary {
   const idColumn = header.indexOf('id');
   const entryColumn = header.indexOf('entry_at');
   const stayColumn = header.indexOf('stay_minutes');
@@ -19,7 +34,7 @@ export function summarizeGymRows([header = [], ...rows]: unknown[][]): GymSummar
     throw new Error('来店記録に id、entry_at、stay_minutes、shop_name の列が必要です。');
   }
 
-  const uniqueVisits = new Map<string, { entry: number; store: string; isShortVisit: boolean }>();
+  const uniqueVisits = new Map<string, GymVisit>();
   for (const row of rows) {
     const id = String(row[idColumn] ?? '').trim();
     const entry = Date.parse(String(row[entryColumn] ?? ''));
@@ -27,22 +42,23 @@ export function summarizeGymRows([header = [], ...rows]: unknown[][]): GymSummar
 
     const store = String(row[storeColumn] ?? '').trim() || '店舗名不明';
     const stay = String(row[stayColumn] ?? '').trim();
-    const minutes = stay === '' ? NaN : Number(stay);
-    const isShortVisit = Number.isFinite(minutes) && minutes <= 5;
-    uniqueVisits.set(id, { entry, store, isShortVisit });
+    const minutes = Number(stay);
+    const stayMinutes = stay !== '' && Number.isFinite(minutes) ? minutes : null;
+    uniqueVisits.set(id, { entry, store, stayMinutes });
   }
 
   const storeCounts = new Map<string, number>();
   let totalVisits = 0;
   let firstEntry = Infinity;
-  let latestEntry = -Infinity;
-  for (const { entry, store, isShortVisit } of uniqueVisits.values()) {
-    if (isShortVisit) continue;
+  let latestVisit: GymVisit | undefined;
+  for (const visit of uniqueVisits.values()) {
+    const { entry, store, stayMinutes } = visit;
+    if (stayMinutes !== null && stayMinutes <= 5) continue;
 
     storeCounts.set(store, (storeCounts.get(store) ?? 0) + 1);
     totalVisits += 1;
     firstEntry = Math.min(firstEntry, entry);
-    latestEntry = Math.max(latestEntry, entry);
+    if (!latestVisit || entry >= latestVisit.entry) latestVisit = visit;
   }
 
   const stores = Array.from(storeCounts, ([name, visits]) => ({ name, visits }));
@@ -50,8 +66,10 @@ export function summarizeGymRows([header = [], ...rows]: unknown[][]): GymSummar
 
   return {
     totalVisits,
+    periodDays: totalVisits ? Math.max(0, getTokyoDay(now) - getTokyoDay(firstEntry)) : 0,
     firstVisitAt: totalVisits ? new Date(firstEntry).toISOString() : null,
-    latestVisitAt: totalVisits ? new Date(latestEntry).toISOString() : null,
+    latestVisitAt: latestVisit ? new Date(latestVisit.entry).toISOString() : null,
+    latestStayMinutes: latestVisit?.stayMinutes ?? null,
     stores,
   };
 }
